@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Q´COMPRAS</title>
+<meta name="claude:search" content="Lista de surtido para una tienda de variedades. Se anota por voz o escribiendo qué se está agotando, cuánto queda y cuánto comprar; se marca lo comprado y pasa a un archivo. Interfaz grande y sencilla para celular.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Q´COMPRAS">
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--tx:#1c2321;--mu:#66706d;--ln:#e2ded5;--pr:#0f766e;--prt:#fff;--al:#b42318;--alb:#fdecea}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--card:#1c2220;--tx:#eef2f0;--mu:#9aa6a2;--ln:#2e3734;--pr:#2dd4bf;--prt:#06201c;--al:#ff9a8f;--alb:#3a1f1c}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:24px;margin:4px 0 2px}.sub{color:var(--mu);margin:0 0 14px}
+button,input,select,a.btn{font:inherit;color:inherit}
+button,a.btn{cursor:pointer;border:1px solid var(--ln);background:var(--card);border-radius:14px;padding:12px 14px;min-height:48px;text-decoration:none;text-align:center}
+button.pri{background:var(--pr);color:var(--prt);border-color:var(--pr);font-weight:700}
+input,select{width:100%;border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:12px;min-height:48px}
+.mic{width:100%;font-size:22px;padding:22px;border-radius:20px}
+.mic.on{background:var(--al);border-color:var(--al);color:var(--card)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:12px;margin:10px 0}
+label{display:block;font-size:14px;color:var(--mu);margin:8px 0 4px}
+.step{display:flex;gap:6px}.step button{width:48px;flex:none;padding:0;font-size:24px}.step input{text-align:center;min-width:0}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:18px 0 6px}
+.item{display:flex;gap:12px;align-items:center}
+.chk{width:48px;height:48px;flex:none;border:3px solid var(--pr);border-radius:14px;font-size:26px;padding:0}
+.info{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;border:0;background:none;padding:0}
+.info b{display:block}.info small{color:var(--mu)}
+.tag{display:inline-block;background:var(--alb);color:var(--al);border-radius:8px;padding:0 8px;font-size:13px;font-weight:700}
+.x{width:48px;flex:none;padding:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--ln);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav div{max-width:520px;margin:0 auto;display:flex;gap:8px}nav button{flex:1;min-width:0;padding:6px 2px;font-size:13px}
+nav button.act{background:var(--pr);color:var(--prt);border-color:var(--pr);font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:488px;margin:0 auto;background:var(--tx);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:40px;padding:6px 12px}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+</style>
+</head>
+<body>
+<main>
+<div style="font-weight:800;color:var(--pr);letter-spacing:.04em">Q´COMPRAS</div>
+<h1 id="title">Hola, Joana 👋</h1>
+<p class="sub" id="sub"></p>
+
+<section id="vAdd">
+  <button class="pri mic" id="mic">🎤 Hay que comprar</button>
+  <p class="sub" id="hint" style="text-align:center;margin:8px 0">Di por ejemplo: “esmalte rojo toro, quedan 5, comprar 7”</p>
+  <p id="vmsg" class="card" role="alert" hidden></p>
+  <div class="row"><input id="free" placeholder="…o escríbelo aquí" enterkeyhint="done" aria-label="Escribe lo que hay que comprar"><button id="go" style="flex:0 0 76px">Listo</button></div>
+  <form class="card" id="form" hidden>
+    <label for="name">Producto, color, tono o talla</label><input id="name" autocomplete="off">
+    <div class="row">
+      <div><label for="left">Quedan</label><div class="step"><button type="button" data-s="left" data-d="-1">−</button><input id="left" inputmode="numeric" placeholder="?"><button type="button" data-s="left" data-d="1">+</button></div></div>
+      <div><label for="buy">Comprar</label><div class="step"><button type="button" data-s="buy" data-d="-1">−</button><input id="buy" inputmode="numeric" placeholder="?"><button type="button" data-s="buy" data-d="1">+</button></div></div>
+    </div>
+    <label for="cat">Sección</label><select id="cat"></select>
+    <div class="row" style="margin-top:12px"><button type="button" id="cancel">Cancelar</button><button class="pri">Guardar</button></div>
+  </form>
+  <div id="queue" class="sub" style="text-align:center"></div>
+</section>
+
+<section id="vList" hidden>
+  <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a><button id="copy">Copiar lista</button></div>
+  <div id="list"></div>
+  <div class="card">
+    <label for="day" style="margin-top:0">¿Qué día sueles ir a surtir?</label>
+    <select id="day"></select>
+    <a class="btn" id="cal" target="_blank" rel="noopener" style="display:block;margin-top:8px" hidden>⏰ Ponerme el recordatorio en el calendario</a>
+  </div>
+</section>
+
+<section id="vDone" hidden><div id="done"></div></section>
+
+<section id="vStock" hidden>
+  <form class="card" id="login" hidden>
+    <p style="margin:0">Entra una sola vez con tu correo y clave de Ordena.</p>
+    <label for="mail">Correo</label><input id="mail" type="email" autocomplete="username" required>
+    <label for="pass">Clave</label><input id="pass" type="password" autocomplete="current-password" required>
+    <button class="pri" style="width:100%;margin-top:12px">Entrar</button>
+  </form>
+  <div id="stock" hidden>
+    <button class="pri mic" id="mic2">🎤 ¿Qué quieres consultar?</button>
+    <input id="q" style="margin-top:8px" placeholder="…o escribe: esmalte blanco novia" aria-label="Buscar producto" enterkeyhint="search">
+    <p class="sub" id="when" style="margin:8px 0 0;font-size:14px"></p>
+    <div id="res"></div>
+    <button id="reload" style="width:100%">Actualizar inventario</button>
+  </div>
+  <p class="empty" id="smsg" hidden></p>
+</section>
+</main>
+<div id="toast" hidden><span id="tmsg"></span><button id="undo">Deshacer</button></div>
+<nav><div>
+  <button data-v="vAdd">✏️ Anotar</button>
+  <button data-v="vList">🛒 Por comprar <span id="n"></span></button>
+  <button data-v="vStock">📦 Lo que hay</button>
+  <button data-v="vDone">✅ Comprado</button>
+</div></nav>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='coco-compras-v1';
+// Cambiar a true cuando Ordena esté definido: activa la sección "Lo que hay"
+const ORDENA=false;
+let S={items:[],day:''};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.items))S=d}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Este navegador no está guardando la lista')}}
+
+const CATS=[['Uñas',/esmalte|uña|lima|removedor|acriilic|acrilic/],['Maquillaje',/labial|maquillaje|polvo|base|rubor|pestañ|delineador|sombra|corrector|brillo|cejas|brocha/],['Cabello',/shampoo|champu|capilar|cabello|tinte|keratina|acondicionador|cepillo|peinilla|moña|balaca|gel\b|cera\b/],['Piel',/crema|locion|loción|serum|sérum|protector|facial|jabon|jabón|mascarilla|desodorante|perfume/],['Ropa y gorras',/camis|blusa|pantalon|pantalón|jean|media|ropa|vestido|brasier|panty|boxer|bóxer|gorra|short|falda|buzo|pijama/],['Bolsos y carteras',/bolso|cartera|billetera|morral|maleta|canguro|monedero/],['Bisutería y relojes',/arete|collar|pulsera|anillo|cadena|reloj|bisuter|topo|candonga/],['Regalos y peluches',/peluche|globo|bolsa de regalo|bolsas de regalo|regalo|moño|vela|empaque/],['Termos',/termo|botella|vaso|mug|pocillo/],['Papelería e impresión',/papel|resma|tinta|toner|tóner|opalina|adhesivo|cuaderno|lapicero|lapiz|lápiz|marcador|cartulina|colbon|cinta|sobre/]];
+const catOf=t=>(CATS.find(c=>c[1].test(t.toLowerCase()))||['Otros'])[0];
+[...CATS.map(c=>c[0]),'Otros'].forEach(c=>$('cat').add(new Option(c,c)));
+
+const W={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,'dieciséis':16,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,cien:100};
+const NUM='(\\d+|'+Object.keys(W).sort((a,b)=>b.length-a.length).join('|')+')(?![\\p{L}\\d])';
+const val=x=>/^\d/.test(x)?+x:W[x.toLowerCase()];
+const re=s=>new RegExp('(?<![\\p{L}\\d])(?:'+s+')','iu');
+
+function parse(text){
+  let t=' '+text.trim().replace(/[.!¡]+/g,' ')+' ',left=null,buy=null,m;
+  const take=r=>{const x=t.match(r);if(x)t=t.replace(x[0],' ');return x};
+  // cantidad a comprar: "comprar 7", "traer dos docenas", "7 más"
+  if((m=take(re('(?:hay que\\s+)?(?:comprar|compra|pedir|traer|surtir)\\s+(?!(?:un|una)\\s+(?!unidad|docena|caja|paquete))'+NUM+'(\\s+(?:docenas?|cajas?|paquetes?|resmas?))?(?:\\s+unidad(?:es)?)?(?:\\s+m[aá]s)?'))))buy=val(m[1])+(m[2]?' '+m[2].trim():'');
+  else if((m=take(re(NUM+'\\s+(?:unidad(?:es)?\\s+)?m[aá]s(?![\\p{L}])'))))buy=val(m[1]);
+  if(take(re('(?:ya\\s+)?(?:no\\s+(?:me\\s+)?(?:quedan?|hay)|se\\s+(?:me\\s+)?(?:acab(?:ó|o|aron)|agot(?:ó|o|aron)))(?:\\s+nada)?(?![\\p{L}])')))left=0;
+  else if((m=take(re('(?:porque\\s+)?(?:(?:s[oó]lo|solamente)\\s+)?(?:me\\s+)?(?:quedan?|hay(?!\\s+que)|tengo)\\s+(?:(?:s[oó]lo|solamente|como)\\s+)?'+NUM+'(?:\\s+unidad(?:es)?)?'))))left=val(m[1]);
+  t=t.replace(re('(?:hay que\\s+(?:comprar|surtir|pedir|traer)|por\\s+(?:comprar|surtir)|comprar|surtir)(?![\\p{L}])'),' ');
+  t=t.replace(/\s*,[\s,]*/g,', ').replace(/\s+/g,' ').replace(/^[\s,:]+|[\s,:]+$/g,'').replace(/(?:,?\s+(?:porque|y))+$/i,'');
+  t=t.replace(/^(?:(?:el|la|los|las|un|una|unos|unas)\s+)+/i,'');
+  return{name:t?t[0].toUpperCase()+t.slice(1):'',left,buy};
+}
+
+let pending=[],editId=null;
+function openForm(p){
+  $('form').hidden=false;
+  $('name').value=p.name;$('left').value=p.left??'';$('buy').value=p.buy??'';
+  $('cat').value=p.cat||catOf(p.name);
+  $('queue').textContent=pending.length?'Después de guardar siguen '+pending.length+' más':'';
+  $('form').scrollIntoView({block:'nearest'});
+}
+function fromText(text){
+  const parts=text.split(/\s*(?:;|\n|(?<![\p{L}])(?:y\s+)?(?:tambi[eé]n|siguiente)(?![\p{L}]))\s*/iu).map(s=>s.trim()).filter(Boolean).map(parse);
+  if(!parts.length)return;
+  editId=null;pending=parts.slice(1);openForm(parts[0]);
+}
+function closeForm(){editId=null;$('queue').textContent='';if(pending.length)openForm(pending.shift());else{$('form').hidden=true;$('free').value=''}}
+$('go').onclick=()=>fromText($('free').value);
+$('free').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fromText($('free').value)}};
+$('cancel').onclick=closeForm;
+$('name').oninput=()=>$('cat').value=catOf($('name').value);
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.s),v=parseInt(i.value)||0;i.value=Math.max(0,v+ +b.dataset.d)});
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('name').value.trim();if(!name){$('name').focus();return}
+  const d={name,left:$('left').value.trim(),buy:$('buy').value.trim(),cat:$('cat').value};
+  const old=S.items.find(i=>editId?i.id===editId:!i.done&&i.name.toLowerCase()===name.toLowerCase());
+  if(old){
+    if(!editId){if(d.left==='')d.left=old.left;if(d.buy==='')d.buy=old.buy}
+    Object.assign(old,d);
+  }else S.items.push({id:Date.now()+''+Math.random().toString(36).slice(2,6),done:null,...d});
+  const was=editId;save();render();closeForm();
+  toast(old&&!was?'Ya estaba en la lista: la actualicé':'✔ Guardado');
+  if(was)show('vList');
+};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function listen(btn,input,done,fail){
+  if(rec){rec.stop();return}
+  if(!SR){fail('sin-soporte');return}
+  const r=new SR(),label=btn.textContent;r.lang='es-CO';r.interimResults=true;
+  let said='',bad=false;
+  r.onresult=e=>{said=[...e.results].map(x=>x[0].transcript).join(' ');input.value=said};
+  r.onerror=e=>{if(e.error!=='aborted'){bad=true;fail(e.error)}};
+  r.onend=()=>{rec=null;btn.classList.remove('on');btn.textContent=label;if(said)done(said);else if(!bad)fail('no-speech')};
+  try{r.start();rec=r;btn.classList.add('on');btn.textContent='Te escucho… (toca para terminar)'}catch(e){fail('no-inicio')}
+}
+const WHY={'not-allowed':'El micrófono está bloqueado para esta página.','service-not-allowed':'Este celular no permite dictar aquí.','sin-soporte':'Este navegador no permite dictar.','audio-capture':'No encontré el micrófono.','network':'El dictado necesita internet.','no-speech':'No te escuché. Intenta otra vez.'};
+function noVoice(input,code){
+  $('vmsg').textContent=(WHY[code]||'El dictado no arrancó.')+' Puedes tocar el cuadro y usar el 🎤 del teclado. (código: '+code+')';
+  $('vmsg').hidden=false;input.focus();
+}
+$('mic').onclick=()=>{$('vmsg').hidden=true;listen($('mic'),$('free'),fromText,c=>noVoice($('free'),c))};
+
+let undoFn=null,tt;
+function toast(msg,undo){clearTimeout(tt);$('tmsg').textContent=msg;undoFn=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,undo?6000:2500)}
+$('undo').onclick=()=>{undoFn&&undoFn();save();render();$('toast').hidden=true};
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+const qty=i=>[i.left!==''?'Quedan '+i.left:'',i.buy!==''?'Comprar '+i.buy:''].filter(Boolean).join(' · ');
+const open=()=>S.items.filter(i=>!i.done);
+function listText(){
+  let out='🛒 Q´COMPRAS - Variedades Coco\n';
+  groups(open()).forEach(([c,l])=>{out+='\n*'+c+'*\n';l.forEach(i=>out+='• '+i.name+(qty(i)?' ('+qty(i).toLowerCase()+')':'')+'\n')});
+  return out;
+}
+function groups(list){const g={};list.forEach(i=>(g[i.cat]=g[i.cat]||[]).push(i));return Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0]))}
+
+function render(){
+  const o=open();
+  $('n').textContent=o.length?'('+o.length+')':'';
+  const today=S.day!==''&&new Date().getDay()===+S.day;
+  $('sub').textContent=o.length?(today?'⏰ Hoy es día de surtir: ':'Tienes ')+o.length+(o.length===1?' cosa':' cosas')+' por comprar':'No tienes nada pendiente';
+  const L=$('list');L.textContent='';
+  if(!o.length)L.append(el('p','empty','Lista vacía 🎉'));
+  groups(o).forEach(([c,l])=>{
+    L.append(el('h2','',c));
+    l.sort((a,b)=>(b.left==='0')-(a.left==='0')).forEach(i=>{
+      const row=el('div','card item'),chk=el('button','chk'),info=el('button','info');
+      chk.setAttribute('aria-label','Ya compré '+i.name);
+      chk.onclick=()=>{chk.textContent='✓';i.done=Date.now();save();render();toast('Comprado: '+i.name,()=>i.done=null)};
+      info.append(el('b','',i.name));
+      if(i.left==='0')info.append(el('span','tag','AGOTADO'),' ');
+      info.append(el('small','',qty(i)||'Toca para poner cantidades'));
+      info.onclick=()=>{pending=[];editId=i.id;show('vAdd');openForm(i)};
+      row.append(chk,info);L.append(row);
+    });
+  });
+  const D=$('done');D.textContent='';
+  const done=S.items.filter(i=>i.done).sort((a,b)=>b.done-a.done);
+  if(!done.length)D.append(el('p','empty','Aquí queda lo que ya compraste'));
+  done.forEach(i=>{
+    const row=el('div','card item'),info=el('div','info'),again=el('button','','Pedir otra vez'),del=el('button','x','🗑️');
+    info.append(el('b','',i.name),el('small','',new Date(i.done).toLocaleDateString('es-CO',{day:'numeric',month:'short'})));
+    again.onclick=()=>{const d=i.done,l=i.left,b=i.buy;i.done=null;i.left='';save();render();toast('Volvió a la lista',()=>{i.done=d;i.left=l;i.buy=b})};
+    del.setAttribute('aria-label','Borrar '+i.name);
+    del.onclick=()=>{const k=S.items.indexOf(i);S.items.splice(k,1);save();render();toast('Borrado',()=>S.items.splice(k,0,i))};
+    row.append(info,again,del);D.append(row);
+  });
+  if(done.length>1){
+    const all=el('button','','Borrar todo lo comprado');all.style.width='100%';
+    all.onclick=()=>{const before=S.items;S.items=open();save();render();toast('Historial borrado',()=>S.items=before)};
+    D.append(all);
+  }
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(listText());
+  // recordatorio semanal en Google Calendar
+  $('cal').hidden=S.day==='';
+  if(S.day!==''){
+    const d=new Date();d.setDate(d.getDate()+((+S.day-d.getDay()+7)%7));d.setHours(8,0,0,0);
+    const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')+'T'+String(x.getHours()).padStart(2,'0')+'0000';
+    const end=new Date(d);end.setHours(9);
+    $('cal').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Joana, hay que surtir: revisa tu lista')+'&dates='+f(d)+'/'+f(end)+'&ctz=America/Bogota&recur='+encodeURIComponent('RRULE:FREQ=WEEKLY');
+  }
+}
+$('copy').onclick=()=>navigator.clipboard.writeText(listText()).then(()=>toast('Lista copiada'),()=>toast('No se pudo copiar'));
+['No tengo un día fijo','Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'].forEach((d,i)=>$('day').add(new Option(d,i?i-1:'')));
+$('day').value=S.day;
+$('day').onchange=()=>{S.day=$('day').value;save();render()};
+
+function show(v){
+  ['vAdd','vList','vStock','vDone'].forEach(x=>$(x).hidden=x!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));
+  $('title').textContent=v==='vAdd'?'Hola, Joana 👋':v==='vList'?'Por comprar':v==='vStock'?'Lo que hay':'Ya comprado';
+  if(v==='vStock')Inv.open();
+  scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+/* ---------- Lo que hay: solo lectura del inventario de Ordena ---------- */
+const Inv=(()=>{
+  const URL_='https://tlyqufnddcankzlzvbvo.supabase.co',PUB='sb_publishable_d74r8GO9SxEq5gX9Lmihog_vtgCmI29';
+  let sb=null,prods=null,busy=false;
+  const chk=r=>{if(r.error)throw r.error;return r.data};
+  const msg=t=>{$('smsg').textContent=t;$('smsg').hidden=!t};
+  async function pages(q){let out=[],from=0;for(;;){const l=chk(await q().range(from,from+999));out=out.concat(l);if(l.length<1000)return out;from+=1000}}
+  async function load(){
+    if(busy)return;busy=true;msg('Cargando inventario…');
+    try{
+      if(!sb){
+        if(!window.supabase)throw new Error('sin-libreria');
+        sb=window.supabase.createClient(URL_,PUB,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'ordena-auth'}});
+      }
+      const ses=(await sb.auth.getSession()).data.session;
+      const mine=ses&&!ses.user.is_anonymous?chk(await sb.from('miembros').select('empresa_id').eq('user_id',ses.user.id)):[];
+      $('login').hidden=!!mine.length;$('stock').hidden=!mine.length;
+      if(!mine.length){msg(ses&&!ses.user.is_anonymous?'Esa cuenta no tiene ningún negocio en Ordena':'');return}
+      const emps=chk(await sb.from('empresas').select('id,nombre').in('id',mine.map(m=>m.empresa_id)).order('nombre'));
+      const emp=emps.find(e=>/coco/i.test(e.nombre))||emps.find(e=>!/demo$/i.test(e.nombre))||emps[0];
+      const counts=chk(await sb.from('conteos').select('id,sede_id,estado,abierto,cerrado').eq('empresa_id',emp.id).order('abierto',{ascending:false}));
+      // por cada sede: el último conteo terminado; si no hay, el que está en curso
+      const use={};counts.forEach(c=>{const u=use[c.sede_id];if(!u||(u.estado!=='cerrado'&&c.estado==='cerrado'))use[c.sede_id]=c});
+      const tot={};
+      for(const c of Object.values(use))(await pages(()=>sb.from('conteo_totales').select('codigo,cantidad').eq('conteo_id',c.id).order('codigo'))).forEach(r=>tot[r.codigo]=(tot[r.codigo]||0)+Number(r.cantidad));
+      const list=await pages(()=>sb.from('productos').select('codigo,nombre,color,talla,referencia,marca').eq('empresa_id',emp.id).order('codigo'));
+      prods=list.map(p=>({...p,qty:p.codigo in tot?tot[p.codigo]:null,hay:norm([p.nombre,p.color,p.talla&&'talla '+p.talla,p.marca,p.referencia,p.codigo].filter(Boolean).join(' '))}));
+      const cs=Object.values(use),date=d=>new Date(d).toLocaleDateString('es-CO',{day:'numeric',month:'long'});
+      $('when').textContent=!cs.length?'Todavía no hay ningún conteo en Ordena.':cs.some(c=>c.estado!=='cerrado')?'⚠️ Hay un conteo sin terminar: las cantidades pueden estar incompletas.':'Según el conteo del '+date(cs[0].cerrado)+'. No descuenta lo vendido después.';
+      msg('');find();
+    }catch(e){
+      const net=/sin-libreria|fetch|network|load failed/i.test(e.message||'');
+      msg(net?'No pude conectarme con Ordena. Revisa el internet y vuelve a tocar “Lo que hay”.':'No pude leer el inventario: '+e.message);
+    }finally{busy=false}
+  }
+  const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const SKIP=new Set('cuanto cuanta cuantos cuantas queda quedan quedara quedaran hay tengo tenemos de del el la los las un una en tono color que me nos'.split(' '));
+  function find(){
+    const R=$('res');R.textContent='';
+    const words=norm($('q').value).split(/[^a-z0-9ñ]+/).filter(w=>w&&!SKIP.has(w)).map(w=>w.length>3?w.replace(/s$/,'').replace(/(?<=[^aeiou])e$/,''):w);
+    if(!prods||!words.length)return;
+    const found=prods.filter(p=>words.every(w=>p.hay.includes(w)));
+    if(!found.length)R.append(el('p','empty','No encontré ese producto en el inventario'));
+    found.slice(0,30).forEach(p=>{
+      const row=el('div','card item'),info=el('div','info'),n=el('b','',p.qty===null?'—':String(p.qty)),btn=el('button','','Hay que comprar');
+      const name=[p.nombre||'Sin nombre',p.color,p.talla&&'talla '+p.talla].filter((x,i,a)=>x&&(i===0||!norm(a[0]).includes(norm(x)))).join(' · ');
+      n.style.cssText='font-size:30px;min-width:44px;text-align:center';
+      info.append(el('b','',name),el('small','',p.qty===null?'Sin contar':p.qty===1?'Queda 1':'Quedan '+p.qty));
+      btn.style.cssText='font-size:13px;padding:6px 8px;width:84px;flex:none';
+      btn.onclick=()=>{pending=[];editId=null;show('vAdd');openForm({name,left:p.qty===null?null:Math.max(0,p.qty),buy:null})};
+      row.append(n,info,btn);R.append(row);
+    });
+    if(found.length>30)R.append(el('p','sub','Hay '+found.length+' resultados. Escribe algo más: color, tono o talla.'));
+  }
+  $('q').oninput=find;
+  $('mic2').onclick=()=>listen($('mic2'),$('q'),find,c=>noVoice($('q'),c));
+  $('reload').onclick=load;
+  $('login').onsubmit=async e=>{
+    e.preventDefault();msg('Entrando…');
+    try{chk(await sb.auth.signInWithPassword({email:$('mail').value.trim(),password:$('pass').value}));$('pass').value='';await load()}
+    catch(x){msg('No pude entrar. Revisa el correo y la clave.')}
+  };
+  return{open(){if(!prods)load()}};
+})();
+if(ORDENA){const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';document.head.append(sc)}
+else document.querySelector('[data-v=vStock]').hidden=true;
+render();show('vAdd');
+</script>
+</body>
+</html>
