@@ -170,11 +170,14 @@ function listen(btn,input,done,fail){
   if(rec){rec.stop();return}
   if(!SR){fail('sin-soporte');return}
   const r=new SR(),label=btn.textContent;r.lang='es-CO';r.interimResults=true;
-  let said='',bad=false;
-  r.onresult=e=>{said=[...e.results].map(x=>x[0].transcript).join(' ');input.value=said};
+  let said='',bad=false,quiet;
+  // termina solo tras una pausa, sin esperar el tiempo largo del celular
+  const wait=ms=>{clearTimeout(quiet);quiet=setTimeout(()=>r.stop(),ms)};
+  r.onaudiostart=()=>{btn.textContent='🔴 Habla ya';navigator.vibrate&&navigator.vibrate(60)};
+  r.onresult=e=>{said=[...e.results].map(x=>x[0].transcript).join(' ');input.value=said;wait(1800)};
   r.onerror=e=>{if(e.error!=='aborted'){bad=true;fail(e.error)}};
-  r.onend=()=>{rec=null;btn.classList.remove('on');btn.textContent=label;if(said)done(said);else if(!bad)fail('no-speech')};
-  try{r.start();rec=r;btn.classList.add('on');btn.textContent='Te escucho… (toca para terminar)'}catch(e){fail('no-inicio')}
+  r.onend=()=>{clearTimeout(quiet);rec=null;btn.classList.remove('on');btn.textContent=label;if(said)done(said);else if(!bad)fail('no-speech')};
+  try{r.start();rec=r;btn.classList.add('on');btn.textContent='Espera…'}catch(e){fail('no-inicio')}
 }
 const WHY={'not-allowed':'El micrófono está bloqueado para esta página.','service-not-allowed':'Este celular no permite dictar aquí.','sin-soporte':'Este navegador no permite dictar.','audio-capture':'No encontré el micrófono.','network':'El dictado necesita internet.','no-speech':'No te escuché. Intenta otra vez.'};
 function noVoice(input,code){
